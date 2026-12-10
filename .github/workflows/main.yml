@@ -5,6 +5,8 @@ on:
   push:
     branches:
       - main
+    tags:
+      - "v*"
 
 permissions:
   contents: write
@@ -39,6 +41,7 @@ jobs:
           ls -l built
 
       - name: Save DLL into the repo (find it in the "built" folder)
+        if: github.ref_type == 'branch'
         shell: bash
         run: |
           git config user.name "github-actions"
@@ -52,3 +55,14 @@ jobs:
         with:
           name: BentleyPlayz-Smapi-DLL
           path: built/
+
+      - name: Publish versioned component release
+        if: success() && startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Bentley Playz Fast Food SMAPI Component ${{ github.ref_name }}
+          body: |
+            Development component build. This DLL is not a standalone mod; install it with the matching Content Patcher pack.
+          files: built/BentleyPlayz.FastFoodUsefulStuff.Smapi.dll
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          fail_on_unmatched_files: true
